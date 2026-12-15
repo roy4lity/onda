@@ -4,96 +4,96 @@
 
 # Onda
 
-**Быстрый и минималистичный десктопный плеер для Яндекс Музыки, написанный на Rust.**
+**A fast, minimalist native Yandex Music desktop player written in Rust.**
 
 [![Release](https://img.shields.io/github/v/release/roy4lity/onda?style=flat-square&color=FFCC00&labelColor=18181B&label=Onda)](https://github.com/roy4lity/onda/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-18181B?style=flat-square&labelColor=18181B&color=3B82F6)](https://github.com/roy4lity/onda/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange?style=flat-square&labelColor=18181B)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22C55E?style=flat-square&labelColor=18181B)](LICENSE)
 
-*Нативный DSP-аудиодвижок (`symphonia` + `rodio`), «Моя волна» со всеми настройками, 5-полосный эквалайзер, кроссфейд, синхронизированные тексты песен, интеграция с Windows SMTC, системным треем и Discord Rich Presence — без Electron и лишнего потребления памяти.*
+*Native Rust DSP audio engine (`symphonia` + `rodio`), full My Wave controls, 5-band real-time equalizer, equal-power crossfade, synchronized LRC lyrics, Windows SMTC media keys, system tray, and Discord Rich Presence — zero Electron bloat.*
 
-[Скачать установщик (Windows x64)](https://github.com/roy4lity/onda/releases/latest) · [Возможности](#-возможности) · [Горячие клавиши](#-горячие-клавиши) · [Сборка из исходников](#-сборка-из-исходников)
+[Download Windows Installer (x64)](https://github.com/roy4lity/onda/releases/latest) · [Features](#-features) · [Keyboard Shortcuts](#-keyboard-shortcuts) · [Build from Source](#-build-from-source)
 
 </div>
 
 ---
 
-## ✨ Возможности
+## ✨ Features
 
-### 🎵 Аудиодвижок и звук
-- **Нативное декодирование на Rust** — воспроизведение MP3 / AAC / FLAC (до 320 kbps с Яндекс Плюс) через `symphonia` и `rodio` без браузерного аудиостека.
-- **Предзагрузка и кроссфейд** — 3-слотовый LRU-кэш декодированных треков с фоновой предзагрузкой следующего трека (мгновенное переключение и плавный equal-power crossfade `0–6 с`).
-- **5-полосный DSP-эквалайзер** — lock-free biquad-фильтры в реальном времени (`60 Гц`, `230 Гц`, `910 Гц`, `3.6 кГц`, `14 кГц`, ±12 дБ) и 6 пресетов (*Плоский*, *Бас*, *Вокал*, *Электроника*, *Рок*, *Ночной*).
-- **Выбор аудиоустройства** — переключение выхода (наушники / колонки / DAC) на лету без перезапуска и потери позиции трека.
-- **Нормализация громкости** — автоматическое выравнивание RMS-громкости между треками с защитой от клиппинга.
-- **Таймер сна** — остановка через `15 / 30 / 45 / 60 мин` или по окончании текущего трека с плавным 8-секундным затуханием звука.
+### 🎵 Native Audio Engine & DSP
+- **Pure Rust Audio Decoding** — plays MP3, AAC, and FLAC streams (up to 320 kbps with Yandex Plus) directly via `symphonia` and `rodio`, completely independent of the browser audio stack.
+- **Next-Track Preloading & Crossfade** — 3-slot LRU decoded PCM cache with background next-track preloading for instant gapless transitions and smooth equal-power crossfade (`0–6 s`).
+- **5-Band Real-Time DSP Equalizer** — lock-free biquad peaking filters (`60 Hz`, `230 Hz`, `910 Hz`, `3.6 kHz`, `14 kHz`, ±12 dB) with 6 built-in presets (*Flat*, *Bass Boost*, *Vocal*, *Electronic*, *Rock*, *Late Night*).
+- **Live Audio Device Switching** — hot-swap between headphones, speakers, or external DACs without restarting playback or losing your track position.
+- **Loudness Normalization** — automatic per-track RMS volume leveling with peak clipping protection.
+- **Sleep Timer** — stop playback after `15 / 30 / 45 / 60 min` or at the end of the current track, complete with a smooth 8-second fade-out.
 
-### 🌊 Моя волна и медиатека
-- **Полная «Моя волна» (My Vibe)** — бесконечный поток рекомендаций с настройками характера (*Любимое*, *Популярное*, *Незнакомое*, *По умолчанию*), настроения (*Бодрое*, *Весёлое*, *Спокойное*, *Грустное*) и языка (*Русский*, *Иностранный*, *Без слов*).
-- **Волна по треку, артисту и альбому** — запуск персональной станции от любого трека, альбома или исполнителя + кнопка возврата к «Моей волне».
-- **Умное автопродолжение** — если очередь подошла к концу, Onda автоматически подберёт похожие треки.
-- **Двусторонняя синхронизация с Яндекс Музыкой** — лайки, дизлайки, любимые артисты, сохранённые альбомы, создание/редактирование/удаление плейлистов, история прослушиваний и облачные очереди.
-- **Раздел «Дизлайки»** — просматривайте дизлайкнутые треки, отменяйте дизлайк в один клик; дизлайкнутые треки автоматически фильтруются в «Моей волне».
-- **Управление очередью** — *Играть далее*, добавление в очередь, удаление и **Drag & Drop** перестановка треков, локальный фильтр и сортировка в библиотеке, сохранение и восстановление сессии при перезапуске.
+### 🌊 My Wave & Library
+- **Full My Wave (My Vibe)** — endless adaptive radio with **Diversity** (*Favorite*, *Popular*, *Discover*, *Default*), **Mood** (*Energetic*, *Happy*, *Calm*, *Sad*), and **Language** (*Russian*, *Foreign*, *Instrumental*) tuning.
+- **Contextual Waves** — launch a tailored Wave station from any track, album, or artist, with one-click return to My Wave.
+- **Smart Autoplay** — automatically queues similar recommendations when your playback queue reaches the end.
+- **Live Two-Way Yandex Music Sync** — likes, dislikes, favorite artists, saved albums, playlist creation/editing/deletion, listening history, and cloud queues stay synced with your account.
+- **Dislikes Management** — dedicated Disliked Tracks library view with one-click undo and automatic filtering inside My Wave.
+- **Queue Superpowers** — *Play Next*, *Add to Queue*, remove items, **Drag & Drop** reordering, local search/sort toolbar for libraries, and automatic playback session save/restore across restarts.
 
-### 🖥️ Интерфейс и интеграции с Windows
-- **Полноэкранный режим и синхронизированный текст (LRC)** — обложка, управление громкостью и перемоткой, караоке-подсветка строк с переходом по клику на любую строку.
-- **Мини-плеер поверх всех окон (`Ctrl+M`)** — компактный режим «поверх окон» для работы и игр.
-- **Тёмная и светлая темы + акценты** — плавное переключение темы, выбор акцентного цвета, отключение анимаций, полная локализация **RU / EN**.
-- **Windows SMTC и аппаратные клавиши** — управление с клавиатуры (Play/Pause/Next/Prev), оверлей громкости Windows и отображение обложки на экране блокировки.
-- **Системный трей** — сворачивание в трей при закрытии, быстрые действия (Пауза, Следующий трек, Лайк, Выход).
-- **Discord Rich Presence** — отображение текущего трека, обложки, таймлайна прослушивания (`Listening`) и ссылки на трек (с поддержкой собственного Client ID).
-
----
-
-## 📦 Установка (Windows 10 / 11 x64)
-
-1. Перейдите в раздел **[Releases](https://github.com/roy4lity/onda/releases/latest)** и скачайте установщик **`Onda-Setup-0.1.0-x64.exe`**.
-2. Запустите установщик — права администратора **не требуются** (установка в `%LOCALAPPDATA%\Programs\Onda`).
-3. Откройте **Onda**, нажмите **«Войти в Яндекс»** и авторизуйтесь через официальное окно Яндекс ID (`oauth.yandex.ru`).
-
-> **Требования:** Windows 10/11 (64-bit) и стандартный компонент Microsoft Edge WebView2 Runtime (уже предустановлен в Windows 11 и большинстве систем Windows 10).
+### 🖥️ Interface & Windows Integrations
+- **Fullscreen Player & Synced Lyrics (LRC)** — immersive cover view with volume and seek controls, real-time karaoke line highlighting, and click-to-seek lyrics.
+- **Always-on-Top Mini Player (`Ctrl+M`)** — compact floating widget for multitasking and gaming.
+- **Dark & Light Themes + Custom Accents** — instant theme toggle, accent color picker, reduced-motion toggle, and full **English / Russian** UI localization.
+- **Windows SMTC & Hardware Media Keys** — native support for keyboard media keys (Play/Pause/Next/Prev), Windows media overlay, and lock-screen controls.
+- **System Tray Integration** — optional minimize-to-tray on close with quick actions (*Play/Pause*, *Next Track*, *Like*, *Quit*).
+- **Discord Rich Presence** — displays the active track, album cover, live listening progress bar (`Listening`), and Yandex Music link (supports a custom Discord Client ID).
 
 ---
 
-## ⌨️ Горячие клавиши
+## 📦 Installation (Windows 10 / 11 x64)
 
-| Комбинация | Действие |
+1. Go to **[Releases](https://github.com/roy4lity/onda/releases/latest)** and download **`Onda-Setup-0.1.0-x64.exe`**.
+2. Run the installer — **no administrator privileges required** (installs cleanly to `%LOCALAPPDATA%\Programs\Onda`).
+3. Launch **Onda**, click **Sign in with Yandex**, and authenticate via the official Yandex ID window (`oauth.yandex.ru`).
+
+> **Requirements:** Windows 10/11 (64-bit) and Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10 systems).
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
 | :--- | :--- |
-| `Space` | Воспроизведение / Пауза |
-| `←` / `→` | Перемотка назад / вперёд (шаг настраивается: 2–30 с) |
-| `Shift + ←` / `Shift + →` | Предыдущий / Следующий трек |
-| `↑` / `↓` | Увеличить / Уменьшить громкость |
-| `M` | Выключить / Включить звук (Mute) |
-| `F` | Полноэкранный режим плеера |
-| `L` | Открыть / Переключить текст песни |
-| `F11` | Полноэкранный режим окна |
-| `Ctrl + M` | Режим мини-плеера (поверх всех окон) |
-| `Ctrl + K` или `/` | Фокус на строку поиска |
-| `Esc` | Закрыть модальное окно / оверлей / очередь |
+| `Space` | Play / Pause |
+| `←` / `→` | Seek backward / forward (configurable step: 2–30 s) |
+| `Shift + ←` / `Shift + →` | Previous / Next track |
+| `↑` / `↓` | Volume up / down |
+| `M` | Toggle mute |
+| `F` | Toggle fullscreen player |
+| `L` | Open / Toggle synced lyrics |
+| `F11` | Toggle native window fullscreen |
+| `Ctrl + M` | Toggle always-on-top Mini Player |
+| `Ctrl + K` or `/` | Focus search bar |
+| `Esc` | Close modal, popover, fullscreen overlay, or queue drawer |
 
 ---
 
-## 🏗️ Архитектура
+## 🏗️ Architecture
 
 ```text
 onda/
 ├── src/
-│   ├── main.rs          # Окно tao + WebView2 (wry), IPC-маршрутизатор, трей и SMTC
-│   ├── audio.rs         # Аудиодвижок: symphonia, rodio, biquad EQ, crossfade, LRU-кэш
-│   ├── yandex.rs        # Асинхронный клиент API Яндекс Музыки, подпись URL/текстов, Волна
-│   ├── integrations.rs  # Windows SMTC (souvlaki), системный трей, Discord Rich Presence
-│   ├── config.rs        # Атомарное хранение настроек и сессии воспроизведения
-│   ├── models.rs        # Модели данных треков, альбомов, артистов, плейлистов, текстов
-│   └── win_util.rs      # DWM-тема заголовка окна Windows, системный браузер, иконка
+│   ├── main.rs          # tao window + WebView2 (wry), IPC router, tray & SMTC wiring
+│   ├── audio.rs         # Audio engine: symphonia, rodio, biquad EQ, crossfade, LRU cache
+│   ├── yandex.rs        # Async Yandex Music API client, download/lyrics signing, Wave
+│   ├── integrations.rs  # Windows SMTC (souvlaki), system tray, Discord Rich Presence
+│   ├── config.rs        # Atomic settings and playback session persistence
+│   ├── models.rs        # Domain models for tracks, albums, artists, playlists, lyrics
+│   └── win_util.rs      # Windows DWM titlebar theming, browser launcher, app icon
 ├── ui/
-│   ├── index.html       # Разметка интерфейса (встраивается в бинарник на этапе компиляции)
-│   ├── styles.css       # Тёмная/светлая темы, анимации, мини-плеер, адаптивная верстка
-│   └── app.js           # Фронтенд-контроллер, синхронизация состояния, LRC-тексты, i18n
+│   ├── index.html       # Embedded UI markup (compiled into the binary)
+│   ├── styles.css       # Dark/light themes, animations, mini-player, responsive layout
+│   └── app.js           # Frontend controller, state sync, LRC lyrics, EN/RU i18n
 ├── installer/
-│   ├── onda.iss         # Сценарий установщика Inno Setup 6 (RU/EN, без прав админа)
-│   ├── onda.ico         # Мультиразмерная иконка приложения (16–256 px)
+│   ├── onda.iss         # Inno Setup 6 installer script (EN/RU, per-user install)
+│   ├── onda.ico         # Multi-resolution application icon (16–256 px)
 │   └── build-installer.ps1
 └── assets/
     └── onda-logo.svg
@@ -101,14 +101,14 @@ onda/
 
 ---
 
-## 🛠️ Сборка из исходников
+## 🛠️ Build from Source
 
-### Требования
-- [Rust](https://rustup.rs/) (toolchain `stable` x86_64-pc-windows-msvc)
-- Visual Studio Build Tools (C++ workload)
-- *(Опционально, для сборки установщика)* [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+### Prerequisites
+- [Rust](https://rustup.rs/) (`stable` toolchain, `x86_64-pc-windows-msvc`)
+- Visual Studio Build Tools (C++ build tools workload)
+- *(Optional, for building the installer)* [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
-### Сборка и запуск
+### Build & Run
 
 ```powershell
 git clone https://github.com/roy4lity/onda.git
@@ -117,21 +117,21 @@ cargo build --release
 .\target\release\onda.exe
 ```
 
-Или с помощью скрипта быстрого запуска:
+Or use the quick-launch script:
 
 ```powershell
 .\run.ps1
 ```
 
-### Сборка Windows-установщика (`Onda-Setup-0.1.0-x64.exe`)
+### Build the Windows Installer (`Onda-Setup-0.1.0-x64.exe`)
 
 ```powershell
 .\installer\build-installer.ps1
 ```
 
-Готовый установщик появится в `installer\output\Onda-Setup-0.1.0-x64.exe`.
+The compiled installer will be created at `installer\output\Onda-Setup-0.1.0-x64.exe`.
 
-### Запуск тестов
+### Run Tests
 
 ```powershell
 cargo test -- --nocapture
@@ -139,16 +139,16 @@ cargo test -- --nocapture
 
 ---
 
-## 🔒 Приватность и безопасность
+## 🔒 Privacy & Security
 
-- **Никакой телеметрии и сторонних серверов**: Onda общается напрямую с серверами Яндекс Музыки (`api.music.yandex.net`, `oauth.yandex.ru`) и — только если вы включили Discord RPC — с локальным клиентом Discord через IPC.
-- **Локальное хранение сессии**: OAuth-токен, настройки и локальная история хранятся исключительно на вашем компьютере в `%LOCALAPPDATA%\onda-ym\`.
-- **Чистый выход**: нажатие *«Выйти»* полностью очищает сохранённый токен и локальную сессию.
+- **Zero Telemetry or Third-Party Backends**: Onda communicates strictly with official Yandex Music endpoints (`api.music.yandex.net`, `oauth.yandex.ru`) and—only when enabled—your local Discord desktop client via IPC.
+- **Local-Only Session Storage**: your OAuth token, settings, and local listening history stay exclusively on your machine inside `%LOCALAPPDATA%\onda-ym\`.
+- **Clean Sign-Out**: signing out immediately clears your saved token and local session data.
 
 ---
 
-## 📄 Дисклеймер и лицензия
+## 📄 Disclaimer & License
 
-Onda — **неофициальный** независимый проект с открытым исходным кодом, не связанный с ООО «Яндекс» и сервисом Яндекс Музыка. Все права на торговые марки и аудиоконтент принадлежат их правообладателям.
+Onda is an **unofficial**, independent open-source project and is not affiliated with, endorsed by, or connected to Yandex or Yandex Music. All trademarks and audio content belong to their respective owners.
 
-Распространяется под лицензией **[MIT](LICENSE)**.
+Licensed under the **[MIT License](LICENSE)**.
