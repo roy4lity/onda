@@ -648,7 +648,10 @@ button, input {
   min-width: 72px;
   text-align: right;
 }
-.wave-hero:not(.large) .wave-filter-lbl { display: none; }
+.wave-hero:not(.large) .wave-filter-lbl {
+  text-align: left;
+  min-width: 70px;
+}
 
 .wave-settings-bar {
   position: relative;
@@ -660,35 +663,7 @@ button, input {
   gap: 8px;
   margin-top: 8px;
 }
-.wave-hero:not(.large) .wave-settings-grid {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.wave-hero:not(.large) .wave-settings-grid { align-items: flex-start; }
-.wave-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.wave-hero:not(.large) .wave-filter-row { justify-content: flex-start; }
-.wave-filter-lbl {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(244, 244, 245, 0.52);
-  margin-right: 4px;
-  min-width: 72px;
-  text-align: right;
-}
-.wave-hero:not(.large) .wave-filter-lbl { display: none; }
-
-.wave-settings-bar { justify-content: flex-start; margin-top: 10px; }
+.wave-hero:not(.large) .wave-settings-bar { justify-content: flex-start; margin-top: 10px; }
 
 .wave-chip {
   display: inline-flex;
@@ -789,7 +764,10 @@ button, input {
   transition: background 0.15s ease, border-color 0.15s ease;
   text-align: left;
 }
-.pl-card:hover { background: var(--bg-elev); border-color: var(--border); }
+.pl-card:hover,
+.pl-card.is-playing { background: var(--bg-elev); border-color: var(--border); }
+.pl-card.is-playing { border-color: var(--border-strong); }
+.pl-card.is-playing .pl-title { color: var(--accent); }
 
 .pl-cover-wrap {
   position: relative;
@@ -829,27 +807,37 @@ button, input {
   z-index: 3;
 }
 .pl-card:hover .pl-play-badge,
-.pl-play-badge.loading {
+.pl-play-badge.loading,
+.pl-play-badge.active,
+.pl-play-badge.playing {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
+.pl-play-badge.playing {
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 40%, transparent);
+}
 .pl-card:hover .pl-play-badge:hover,
-.pl-play-badge.loading:hover {
+.pl-play-badge.loading:hover,
+.pl-play-badge.active:hover,
+.pl-play-badge.playing:hover {
   background: var(--accent-hover);
   transform: translateY(0) scale(1.1);
-  box-shadow: 0 8px 22px rgba(255, 204, 0, 0.35);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .pl-card:hover .pl-play-badge:active,
-.pl-play-badge.loading:active { transform: translateY(0) scale(0.95); }
+.pl-play-badge.loading:active,
+.pl-play-badge.active:active,
+.pl-play-badge.playing:active { transform: translateY(0) scale(0.95); }
 .pl-play-badge svg { width: 15px; height: 15px; margin-left: 1px; }
+.pl-play-badge.playing svg { margin-left: 0; }
 .pl-play-badge.loading svg { display: none; }
 .pl-play-badge.loading::after {
   content: "";
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  border: 2px solid rgba(12, 12, 13, 0.25);
-  border-top-color: #0c0c0d;
+  border: 2px solid color-mix(in srgb, var(--accent-ink) 28%, transparent);
+  border-top-color: var(--accent-ink);
   animation: spin 0.65s linear infinite;
 }
 

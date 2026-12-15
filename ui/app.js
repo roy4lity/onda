@@ -620,6 +620,7 @@
       state.player = data;
       renderPlayer();
       syncTrackListPlayingState();
+      syncCardPlaybackStates();
       updateTrackDetailPlaybackUI();
       if (state.fullscreen.open) {
         renderFullscreen(trackChanged);
@@ -707,6 +708,7 @@
     activeTracksUnfiltered: [],
     activePlaylistDetail: null,
     activeAlbumDetail: null,
+    playbackSource: null, // { type: "playlist" | "album", key: string, trackIds: Set<string> }
     navStack: [],
     searchQuery: "",
     activeTracks: [],
@@ -2114,8 +2116,24 @@
 
           if (act === "play") {
             if (state.player.track && state.player.track.id === track.id) ipc("toggle_play");
-            else if (opts.tracks && typeof opts.idx === "number") ipc("play_queue", { tracks: opts.tracks, index: opts.idx });
-            else ipc("play_queue", { tracks: [track], index: 0 });
+            else if (opts.tracks && typeof opts.idx === "number") {
+              if (state.view === "playlist_detail" && state.activePlaylistArgs) {
+                const fullList = state.activeTracksUnfiltered.length ? state.activeTracksUnfiltered : opts.tracks;
+                setPlaybackSource(
+                  "playlist",
+                  `${state.activePlaylistArgs.owner_uid}:${state.activePlaylistArgs.kind}`,
+                  fullList
+                );
+              } else if (state.view === "album_detail" && state.activeAlbumId != null) {
+                setPlaybackSource("album", String(state.activeAlbumId), opts.tracks);
+              } else {
+                state.playbackSource = null;
+              }
+              ipc("play_queue", { tracks: opts.tracks, index: opts.idx });
+            } else {
+              state.playbackSource = null;
+              ipc("play_queue", { tracks: [track], index: 0 });
+            }
           } else if (act === "play_next") {
             ipc("play_next", track).catch((e) => showToast(e.message, "error"));
           } else if (act === "add_queue") {
@@ -2513,6 +2531,18 @@
         if (state.player.track && state.player.track.id === track.id) {
           ipc("toggle_play");
         } else {
+          if (state.view === "playlist_detail" && state.activePlaylistArgs) {
+            const fullList = state.activeTracksUnfiltered.length ? state.activeTracksUnfiltered : tracks;
+            setPlaybackSource(
+              "playlist",
+              `${state.activePlaylistArgs.owner_uid}:${state.activePlaylistArgs.kind}`,
+              fullList
+            );
+          } else if (state.view === "album_detail" && state.activeAlbumId != null) {
+            setPlaybackSource("album", String(state.activeAlbumId), tracks);
+          } else {
+            state.playbackSource = null;
+          }
           ipc("play_queue", { tracks, index: idx }).catch((err) =>
             showToast(err.message, "error")
           );
@@ -2583,16 +2613,98 @@
     });
   }
 
+  const CARD_PLAY_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>`;
+  const CARD_PAUSE_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1"></rect><rect x="13.7" y="5" width="3.8" height="14" rx="1"></rect></svg>`;
+
+  function setPlaybackSource(type, key, tracks) {
+    if (!type || !key || !Array.isArray(tracks) || !tracks.length) {
+      state.playbackSource = null;
+      return;
+    }
+    state.playbackSource = {
+      type,
+      key: String(key),
+      trackIds: new Set(tracks.map((tr) => tr.id)),
+      pendingUntil: Date.now() + 3000,
+    };
+  }
+
+  function isCardSourceActive(type, key) {
+    if (state.player.wave_mode || !state.player.track) return false;
+    const src = state.playbackSource;
+    if (!src || src.type !== type || src.key !== String(key)) return false;
+    return src.trackIds.has(state.player.track.id);
+  }
+
+  function syncCardPlaybackStates() {
+    const playingNow = !!state.player.is_playing;
+    if (state.playbackSource) {
+      const matched =
+        !state.player.wave_mode &&
+        !!state.player.track &&
+        state.playbackSource.trackIds.has(state.player.track.id);
+      if (matched) {
+        state.playbackSource.pendingUntil = 0;
+      } else if (!state.playbackSource.pendingUntil || Date.now() > state.playbackSource.pendingUntil) {
+        state.playbackSource = null;
+      }
+    }
+
+    document.querySelectorAll(".album-card").forEach((card) => {
+      const key = card.dataset.albumId;
+      const active = isCardSourceActive("album", key);
+      const isPlaying = active && playingNow;
+      card.classList.toggle("is-active-source", active);
+      card.classList.toggle("is-playing", isPlaying);
+      const badge = card.querySelector("[data-card-play]");
+      if (badge && !badge.classList.contains("loading")) {
+        badge.classList.toggle("active", active);
+        badge.classList.toggle("playing", isPlaying);
+        badge.innerHTML = isPlaying ? CARD_PAUSE_SVG : CARD_PLAY_SVG;
+        badge.title = isPlaying ? t("pause") : t("play_all");
+      }
+    });
+
+    document.querySelectorAll(".playlist-card").forEach((card) => {
+      const key = `${card.dataset.ownerUid}:${card.dataset.kind}`;
+      const active = isCardSourceActive("playlist", key);
+      const isPlaying = active && playingNow;
+      card.classList.toggle("is-active-source", active);
+      card.classList.toggle("is-playing", isPlaying);
+      const badge = card.querySelector("[data-card-play]");
+      if (badge && !badge.classList.contains("loading")) {
+        badge.classList.toggle("active", active);
+        badge.classList.toggle("playing", isPlaying);
+        badge.innerHTML = isPlaying ? CARD_PAUSE_SVG : CARD_PLAY_SVG;
+        badge.title = isPlaying ? t("pause") : t("play_all");
+      }
+    });
+
+    const plBtn = document.getElementById("pl-play-all");
+    if (plBtn && state.activePlaylistArgs) {
+      const key = `${state.activePlaylistArgs.owner_uid}:${state.activePlaylistArgs.kind}`;
+      const isPlaying = isCardSourceActive("playlist", key) && playingNow;
+      plBtn.textContent = isPlaying ? t("pause") : t("play_all");
+    }
+    const albBtn = document.getElementById("alb-play-all");
+    if (albBtn && state.activeAlbumId != null) {
+      const isPlaying = isCardSourceActive("album", String(state.activeAlbumId)) && playingNow;
+      albBtn.textContent = isPlaying ? t("pause") : t("play_all");
+    }
+  }
+
   function renderSingleAlbumCardHTML(al) {
     const subParts = [];
     if (al.year) subParts.push(String(al.year));
     if (al.artist) subParts.push(al.artist);
+    const active = isCardSourceActive("album", String(al.id));
+    const isPlaying = active && !!state.player.is_playing;
     return `
-      <div class="pl-card album-card" data-album-id="${al.id}" role="button" tabindex="0">
+      <div class="pl-card album-card ${active ? "is-active-source" : ""} ${isPlaying ? "is-playing" : ""}" data-album-id="${al.id}" role="button" tabindex="0">
         <div class="pl-cover-wrap">
           <img class="pl-cover" src="${esc(artSrc(al.artwork_url))}" loading="lazy" alt="" />
-          <div class="pl-play-badge" data-card-play="1" role="button" title="${esc(t("play_all"))}">
-            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+          <div class="pl-play-badge ${active ? "active" : ""} ${isPlaying ? "playing" : ""}" data-card-play="1" role="button" title="${esc(isPlaying ? t("pause") : t("play_all"))}">
+            ${isPlaying ? CARD_PAUSE_SVG : CARD_PLAY_SVG}
           </div>
         </div>
         <div class="pl-title">${esc(al.title)}</div>
@@ -2607,6 +2719,11 @@
 
   async function playAlbumImmediately(albumId, badgeEl) {
     if (!albumId || badgeEl.classList.contains("loading")) return;
+    if (isCardSourceActive("album", String(albumId))) {
+      ipc("toggle_play").catch((e) => showToast(e.message, "error"));
+      return;
+    }
+    const prevSource = state.playbackSource;
     badgeEl.classList.add("loading");
     try {
       const detail = await ipc("get_album_detail", { album_id: albumId });
@@ -2615,11 +2732,14 @@
         showToast(t("empty_tracks"), "info");
         return;
       }
+      setPlaybackSource("album", String(albumId), tracks);
       await ipc("play_queue", { tracks, index: 0 });
     } catch (e) {
+      state.playbackSource = prevSource;
       showToast(e.message, "error");
     } finally {
       badgeEl.classList.remove("loading");
+      syncCardPlaybackStates();
     }
   }
 
@@ -2652,25 +2772,34 @@
 
   function renderPlaylistGridHTML(playlists) {
     return `<div class="card-grid">${playlists
-      .map(
-        (pl) => `
-        <div class="pl-card playlist-card" data-owner-uid="${pl.owner_uid}" data-kind="${pl.kind}" role="button" tabindex="0">
+      .map((pl) => {
+        const key = `${pl.owner_uid}:${pl.kind}`;
+        const active = isCardSourceActive("playlist", key);
+        const isPlaying = active && !!state.player.is_playing;
+        return `
+        <div class="pl-card playlist-card ${active ? "is-active-source" : ""} ${isPlaying ? "is-playing" : ""}" data-owner-uid="${pl.owner_uid}" data-kind="${pl.kind}" role="button" tabindex="0">
           <div class="pl-cover-wrap">
             <img class="pl-cover" src="${esc(artSrc(pl.artwork_url))}" loading="lazy" alt="" />
-            <div class="pl-play-badge" data-card-play="1" role="button" title="${esc(t("play_all"))}">
-              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>
+            <div class="pl-play-badge ${active ? "active" : ""} ${isPlaying ? "playing" : ""}" data-card-play="1" role="button" title="${esc(isPlaying ? t("pause") : t("play_all"))}">
+              ${isPlaying ? CARD_PAUSE_SVG : CARD_PLAY_SVG}
             </div>
           </div>
           <div class="pl-title">${esc(pl.title)}</div>
           <div class="pl-sub">${esc(pl.owner_name)}${pl.track_count ? ` · ${pl.track_count}` : ""}</div>
         </div>
-      `
-      )
+      `;
+      })
       .join("")}</div>`;
   }
 
   async function playPlaylistImmediately(ownerUid, kind, badgeEl) {
     if (badgeEl.classList.contains("loading")) return;
+    const key = `${ownerUid}:${kind}`;
+    if (isCardSourceActive("playlist", key)) {
+      ipc("toggle_play").catch((e) => showToast(e.message, "error"));
+      return;
+    }
+    const prevSource = state.playbackSource;
     badgeEl.classList.add("loading");
     try {
       const detail = await ipc("get_playlist_detail", { owner_uid: ownerUid, kind });
@@ -2679,11 +2808,14 @@
         showToast(t("empty_tracks"), "info");
         return;
       }
+      setPlaybackSource("playlist", key, tracks);
       await ipc("play_queue", { tracks, index: 0 });
     } catch (e) {
+      state.playbackSource = prevSource;
       showToast(e.message, "error");
     } finally {
       badgeEl.classList.remove("loading");
+      syncCardPlaybackStates();
     }
   }
 
@@ -2739,7 +2871,9 @@
       return;
     }
     try {
+      state.playbackSource = null;
       await ipc("start_wave", { station, title });
+      syncCardPlaybackStates();
       const label = title ? `${t("wave_started_prefix")}: ${title}` : t("wave_active");
       showToast(label, "success");
     } catch (e) {
@@ -2813,7 +2947,7 @@
     `;
   }
 
-  function renderWaveSettingsBarHTML(full = false) {
+  function renderWaveSettingsBarHTML() {
     const curDiv = state.player.wave_diversity || state.settings.wave_diversity || "default";
     const curMood = state.player.wave_mood || state.settings.wave_mood || "all";
     const curLang = state.player.wave_language || state.settings.wave_language || "any";
@@ -2838,10 +2972,6 @@
           .join("")}
       </div>
     `;
-
-    if (!full) {
-      return `<div class="wave-settings-grid">${divRow}</div>`;
-    }
 
     const moodItems = [
       ["all", t("wave_mood_all")],
@@ -2917,7 +3047,7 @@
       : "";
     const backPersonalBtn = isCustomStation
       ? `<div class="wave-settings-bar"><button id="wave-back-personal" class="wave-chip" type="button">${esc(t("wave_back_personal"))}</button></div>`
-      : renderWaveSettingsBarHTML(large);
+      : renderWaveSettingsBarHTML();
 
     if (large) {
       return `
@@ -2993,9 +3123,9 @@
         ? `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1"></rect><rect x="13.7" y="5" width="3.8" height="14" rx="1"></rect></svg>`
         : `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"></polygon></svg>`;
     }
-    const curDiv = state.player.wave_diversity || "default";
-    const curMood = state.player.wave_mood || "all";
-    const curLang = state.player.wave_language || "any";
+    const curDiv = state.player.wave_diversity || state.settings.wave_diversity || "default";
+    const curMood = state.player.wave_mood || state.settings.wave_mood || "all";
+    const curLang = state.player.wave_language || state.settings.wave_language || "any";
     hero.querySelectorAll("[data-wave-div]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.waveDiv === curDiv);
     });
@@ -3958,15 +4088,25 @@
 
       const host = document.getElementById("pl-tracks");
       if (host) bindFilteredTrackList(host, tracks);
+      const plKey = `${s.owner_uid}:${s.kind}`;
       document.getElementById("pl-play-all").addEventListener("click", () => {
+        if (isCardSourceActive("playlist", plKey)) {
+          ipc("toggle_play").catch((e) => showToast(e.message, "error"));
+          return;
+        }
         const list = state.activeTracks.length ? state.activeTracks : tracks;
-        if (list.length) ipc("play_queue", { tracks: list, index: 0 });
+        if (list.length) {
+          setPlaybackSource("playlist", plKey, tracks);
+          ipc("play_queue", { tracks: list, index: 0 });
+        }
       });
       document.getElementById("pl-shuffle-all").addEventListener("click", () => {
         const list = state.activeTracks.length ? state.activeTracks : tracks;
         if (!list.length) return;
+        setPlaybackSource("playlist", plKey, tracks);
         ipc("play_queue", { tracks: shuffleCopy(list), index: 0 });
       });
+      syncCardPlaybackStates();
       const delBtn = document.getElementById("pl-delete-btn");
       if (delBtn) {
         delBtn.addEventListener("click", () => openDeletePlaylistModal(s.kind, s.title));
@@ -4035,13 +4175,23 @@
 
       const host = document.getElementById("alb-tracks");
       if (host) bindTrackListEvents(host, tracks);
+      const albKey = String(s.id);
       document.getElementById("alb-play-all").addEventListener("click", () => {
-        if (tracks.length) ipc("play_queue", { tracks, index: 0 });
+        if (isCardSourceActive("album", albKey)) {
+          ipc("toggle_play").catch((e) => showToast(e.message, "error"));
+          return;
+        }
+        if (tracks.length) {
+          setPlaybackSource("album", albKey, tracks);
+          ipc("play_queue", { tracks, index: 0 });
+        }
       });
       document.getElementById("alb-shuffle-all").addEventListener("click", () => {
         if (!tracks.length) return;
+        setPlaybackSource("album", albKey, tracks);
         ipc("play_queue", { tracks: shuffleCopy(tracks), index: 0 });
       });
+      syncCardPlaybackStates();
       const saveBtn = document.getElementById("alb-save-btn");
       saveBtn.addEventListener("click", async () => {
         if (!state.auth.authenticated) {
@@ -4145,7 +4295,10 @@
 
     document.getElementById("artist-play-all").addEventListener("click", () => {
       const list = a.data.popular_tracks;
-      if (list && list.length) ipc("play_queue", { tracks: list, index: 0 });
+      if (list && list.length) {
+        state.playbackSource = null;
+        ipc("play_queue", { tracks: list, index: 0 });
+      }
     });
 
     document.getElementById("artist-wave-btn").addEventListener("click", () => {
@@ -4155,6 +4308,7 @@
     document.getElementById("artist-shuffle-all").addEventListener("click", () => {
       const pool = a.tracksPage && a.tracksPage.items.length ? a.tracksPage.items : a.data.popular_tracks;
       if (!pool || !pool.length) return;
+      state.playbackSource = null;
       ipc("play_queue", { tracks: shuffleCopy(pool), index: 0 });
     });
 
@@ -4541,6 +4695,7 @@
         await ipc("toggle_play");
       } else {
         const queueTracks = [tr, ...(d.similar_tracks || [])];
+        state.playbackSource = null;
         await ipc("play_queue", { tracks: queueTracks, index: 0 });
       }
     };
@@ -4552,6 +4707,7 @@
     const openTrackInFullscreen = async () => {
       if (!state.player.track || state.player.track.id !== tr.id) {
         const queueTracks = [tr, ...(d.similar_tracks || [])];
+        state.playbackSource = null;
         await ipc("play_queue", { tracks: queueTracks, index: 0 });
       }
       openFullscreen();
@@ -4598,6 +4754,7 @@
           const ms = Number(lineEl.dataset.timeMs);
           if (!Number.isFinite(ms)) return;
           if (!state.player.track || state.player.track.id !== tr.id) {
+            state.playbackSource = null;
             await ipc("play_queue", { tracks: [tr, ...(d.similar_tracks || [])], index: 0 });
             setTimeout(() => ipc("seek", { secs: ms / 1000 }).catch(() => {}), 350);
           } else {
@@ -5173,7 +5330,16 @@
   });
 
   els.navItems.forEach((btn) => {
-    btn.addEventListener("click", () => loadView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.view;
+      if (state.view === target) {
+        if (els.content.scrollTop > 0) {
+          els.content.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+      loadView(target);
+    });
   });
 
   [els.themeDark, els.themeLight].forEach((btn) => {
