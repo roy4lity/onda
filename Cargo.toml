@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/roy4lity/onda"
-homepage = "https://github.com/roy4lity/onda"
 description = "Onda — fast, minimalist native Yandex Music desktop player written in Rust"
 keywords = ["music", "player", "yandex-music", "audio", "desktop"]
 categories = ["multimedia::audio", "gui"]

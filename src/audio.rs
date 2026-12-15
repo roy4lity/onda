@@ -1373,7 +1373,7 @@ impl AudioEngine {
 
         let batch = self.ym.get_wave_tracks(&station_id, None).await?;
         if batch.tracks.is_empty() {
-            return Err("Волна не вернула треки".into());
+            return Err("Wave returned no tracks".into());
         }
         let bid = batch.batch_id.clone();
         {

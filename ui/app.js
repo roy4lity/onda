@@ -5556,7 +5556,7 @@
 
   // --- Bootstrap ---
   async function init() {
-    applyLanguage("ru", false);
+    applyLanguage("en", false);
     try {
       const boot = await ipc("bootstrap");
       state.auth = {

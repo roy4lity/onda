@@ -108,7 +108,7 @@ fn default_repeat() -> String {
 }
 
 fn default_language() -> String {
-    "ru".to_string()
+    "en".to_string()
 }
 
 fn default_wave_diversity() -> String {

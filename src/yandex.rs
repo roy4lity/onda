@@ -595,7 +595,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку, чтобы ставить лайки".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music to like tracks".to_string())?;
 
         let endpoint = if like {
             format!("/users/{}/likes/tracks/add-multiple", acc.uid)
@@ -691,7 +691,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку, чтобы ставить дизлайки".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music to dislike tracks".to_string())?;
 
         let endpoint = if dislike {
             format!("/users/{}/dislikes/tracks/add-multiple", acc.uid)
@@ -747,7 +747,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку, чтобы подписываться".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music to follow artists".to_string())?;
 
         let endpoint = if like {
             format!("/users/{}/likes/artists/add-multiple", acc.uid)
@@ -856,7 +856,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку, чтобы сохранять альбомы".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music to save albums".to_string())?;
 
         let endpoint = if like {
             format!("/users/{}/likes/albums/add-multiple", acc.uid)
@@ -1200,10 +1200,10 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку, чтобы создавать плейлисты".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music to create playlists".to_string())?;
         let clean = title.trim();
         if clean.is_empty() {
-            return Err("Введите название плейлиста".into());
+            return Err("Enter a playlist name".into());
         }
         let res = self
             .api_post_form(
@@ -1215,7 +1215,7 @@ impl YandexMusicClient {
             )
             .await?;
         let mut sum = parse_playlist_summary(&res)
-            .ok_or_else(|| "Не удалось создать плейлист".to_string())?;
+            .ok_or_else(|| "Failed to create playlist".to_string())?;
         sum.editable = true;
         Ok(sum)
     }
@@ -1224,9 +1224,9 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music".to_string())?;
         if kind == 3 {
-            return Err("Нельзя удалить системный плейлист".into());
+            return Err("Cannot delete the system Favorites playlist".into());
         }
         self.api_post_form(&format!("/users/{}/playlists/{kind}/delete", acc.uid), &[])
             .await?;
@@ -1242,7 +1242,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music".to_string())?;
         let cur = self
             .api_get(&format!("/users/{}/playlists/{kind}", acc.uid))
             .await?;
@@ -1275,7 +1275,7 @@ impl YandexMusicClient {
         let acc = self
             .current_account()
             .await
-            .ok_or_else(|| "Войдите в Яндекс Музыку".to_string())?;
+            .ok_or_else(|| "Sign in to Yandex Music".to_string())?;
         let cur = self
             .api_get(&format!("/users/{}/playlists/{kind}", acc.uid))
             .await?;
@@ -1910,7 +1910,7 @@ impl YandexMusicClient {
                             lines,
                             full_text: text.to_string(),
                             writers: Vec::new(),
-                            source: Some("Яндекс Музыка".into()),
+                            source: Some("Yandex Music".into()),
                             needs_auth: false,
                         };
                     }
@@ -2160,7 +2160,7 @@ impl YandexMusicClient {
         let arr = info_list
             .as_array()
             .filter(|a| !a.is_empty())
-            .ok_or_else(|| "Нет доступных аудиопотоков для этого трека".to_string())?;
+            .ok_or_else(|| "No audio streams available for this track".to_string())?;
 
         #[derive(Clone)]
         struct Candidate {
@@ -2194,7 +2194,7 @@ impl YandexMusicClient {
             .collect();
 
         if candidates.is_empty() {
-            return Err("Не удалось получить ссылку на аудиопоток".into());
+            return Err("Failed to resolve audio stream URL".into());
         }
 
         // Prefer non-preview, respecting user's audio_quality preference
@@ -2481,7 +2481,7 @@ fn parse_playlist_summary(v: &Value) -> Option<PlaylistSummary> {
                 .and_then(|s| s.as_str())
                 .or_else(|| o.get("login").and_then(|s| s.as_str()))
         })
-        .unwrap_or("Яндекс Музыка")
+        .unwrap_or("Yandex Music")
         .to_string();
 
     let cover_raw = v

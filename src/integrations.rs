@@ -437,7 +437,7 @@ fn discord_worker_loop(
             .album_title
             .as_deref()
             .filter(|s| s.chars().count() >= 2)
-            .unwrap_or("Onda · Яндекс Музыка");
+            .unwrap_or("Onda · Yandex Music");
 
         let mut assets = activity::Assets::new().large_text(album_label);
         if let Some(ref art) = tr.artwork_url {
@@ -453,7 +453,7 @@ fn discord_worker_loop(
             .details(&title)
             .state(&artist)
             .assets(assets)
-            .buttons(vec![activity::Button::new("Яндекс Музыка", &track_url)]);
+            .buttons(vec![activity::Button::new("Yandex Music", &track_url)]);
 
         if dur_ms > 2000 {
             act = act.timestamps(activity::Timestamps::new().start(start_ms).end(end_ms));
